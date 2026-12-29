@@ -16,6 +16,7 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #
 
+# shellcheck shell=busybox
 set -e ${DEBUG:+-x}
 
 REALM="${REALM:-SAMDOM.EXAMPLE.COM}"

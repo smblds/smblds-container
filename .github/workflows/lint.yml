@@ -1,0 +1,43 @@
+name: Lint
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_call:
+    inputs:
+      shellcheck-only:
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run ShellCheck
+        run: git ls-files -z '*.sh' | xargs -0 -r shellcheck
+      - name: Max. 79 characters per line
+        run: |
+          wc -L *.sh | sort -nr
+          MLL=$(gawk '{ if(length > L) { L=length } } END { print L }' *.sh)
+          (( ${MLL:-80} <= 79 )) || exit 1
+      - name: Run Hadolint
+        if: ${{ !inputs.shellcheck-only }}
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
+        with:
+          dockerfile: Dockerfile
+      - name: Run zizmor
+        if: ${{ !inputs.shellcheck-only }}
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+          online-audits: false
