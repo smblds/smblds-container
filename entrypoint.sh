@@ -79,6 +79,19 @@ case "${INSECURE_PASSWORDSETTINGS}" in
     ;;
 esac
 
+# Install custom SSL/TLS certificate (if provided)
+if [ -f /etc/ssl/samba/key.pem ]; then
+  # BusyBox's "install -p" also preserves the owner, thus -o/-g are required
+  install -p -o root -g root -m 0644 /etc/ssl/samba/cert.pem \
+    /var/lib/samba/private/tls/cert.pem
+  # Samba requires a CA file, thus fall back to the certificate itself
+  [ -f /etc/ssl/samba/ca.pem ] && ca=ca.pem || ca=cert.pem
+  install -p -o root -g root -m 0644 "/etc/ssl/samba/${ca}" \
+    /var/lib/samba/private/tls/ca.pem
+  install -p -o root -g root -m 0600 /etc/ssl/samba/key.pem \
+    /var/lib/samba/private/tls/key.pem
+fi
+
 # Write default OpenLDAP client configuration
 if [ ! -f /root/.ldaprc ]; then
   cat > /root/.ldaprc <<EOF

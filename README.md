@@ -36,6 +36,7 @@ podman run --name smblds \
   * `/entrypoint.d` - Optional directory for customization scripts, any executable file is run before the start of the Samba daemon.
   * `/etc/dropbear` - Optional directory containing the SSH host keys for the Dropbear SSH server.
   * `/etc/samba` - Directory where, during the first run, the entrypoint script saves the default configuration file for the Samba daemon.
+  * `/etc/ssl/samba` - Optional directory containing a custom SSL/TLS certificate for the Samba daemon as `key.pem`, `cert.pem` (including any intermediate certificates) and optionally `ca.pem`.
   * `/root` - Directory where, during the first run, the entrypoint script saves the configuration files for `ldapadd`, `ldapvi`, `ldapmodify`, `ldapsearch` etc. as well as optional SSH authorized keys.
   * `/var/cache/samba` - Directory where the Samba daemon writes its internal semi-persistent/run-time data into.
   * `/var/lib/samba` - Directory where the Samba daemon writes its internal `*.tdb` database files and the LDAP data into.
