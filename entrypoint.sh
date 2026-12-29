@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# Copyright (c) 2022-2024  Robert Scheck <robert@fedoraproject.org>
+# Copyright (c) 2022-2026  Robert Scheck <robert@fedoraproject.org>
 #
 # This program is free software: you can redistribute it and/or modify
 # it under the terms of the GNU General Public License as published by
@@ -33,31 +33,38 @@ cleanup() {
 }
 trap cleanup INT TERM
 
+# Set option in [global] section of smb.conf (or remove it, if value is empty)
+configure() {
+  sed -e '/^\[global\]/,/^\[/{/^[[:space:]]*'"$1"'[[:space:]]*=/d;}' \
+      ${2:+-e '/^\[global\]/a\\t'"$1 = $2"} \
+      -i /etc/samba/smb.conf
+}
+
 # Provision default Samba AD non-interactively
 if [ ! -f /etc/samba/smb.conf ]; then
   samba-tool domain provision \
     --realm="$(echo "${REALM}" | tr '[:lower:]' '[:upper:]')" \
     --domain="$(echo "${DOMAIN:0:15}" | tr '[:lower:]' '[:upper:]')" \
     --adminpass="${ADMINPASS}"
-
-  # Disable all unused server services
-  sed -e '/^\[global\]/a\\tserver services = '"${SERVER_SERVICES}" \
-      -i /etc/samba/smb.conf
-
-  # Disable NetBIOS and printing support
-  sed -e '/^\[global\]/a\\tdisable netbios = yes\n\tload printers = no' \
-      -i /etc/samba/smb.conf
-
-  # Disable default DNS forwarding
-  sed -e '/\tdns forwarder =/d' \
-      -i /etc/samba/smb.conf
 fi
+
+# Disable all unused server services
+configure "server services" "${SERVER_SERVICES}"
+
+# Disable NetBIOS and printing support
+configure "disable netbios" "yes"
+configure "load printers" "no"
+
+# Disable default DNS forwarding
+configure "dns forwarder" ""
 
 # Disable mandatory LDAP encryption (if requested)
 case "${INSECURE_LDAP}" in
   1|y*|Y*|t*|T*)
-    sed -e '/^\[global\]/a\\tldap server require strong auth = no' \
-        -i /etc/samba/smb.conf
+    configure "ldap server require strong auth" "no"
+    ;;
+  *)
+    configure "ldap server require strong auth" ""
     ;;
 esac
 
